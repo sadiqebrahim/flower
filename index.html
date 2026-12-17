@@ -20,9 +20,14 @@ button{right:6vw;background:#210e1abf;border:1px solid #f8b2c640;border-radius:2
 #dedication{position:absolute;pointer-events:none;top:calc(9% + env(safe-area-inset-top));left:5%;width:90%;text-align:center;opacity:0;transform:translateY(10px);transition:opacity 1.2s,transform 1.2s;color:#ffc6d6;font:italic clamp(26px,min(9vw,5.5vh),54px) Georgia,serif;overflow-wrap:anywhere;text-shadow:0 0 20px #ff548555}
 #dedication.show{opacity:1;transform:none}
 @media(max-height:520px){#dedication{top:5%;left:3%;width:26%;font-size:5vh}footer,button{font-size:10px;bottom:10px}}
+#phrase[data-hint]::after{
+ content:"tap";position:absolute;left:50%;top:calc(50% + var(--hint-gap,48px));
+ transform:translateX(-50%);font:normal 12px system-ui,sans-serif;
+ letter-spacing:.18em;color:rgba(255,232,239,.30);text-shadow:none;
+}
 </style>
 <main aria-label="Tap to change the language">
-<canvas></canvas><div id="phrase" dir="auto" aria-live="polite"></div>
+<canvas></canvas><div data-hint id="phrase" dir="auto" aria-live="polite"></div>
 <div id="dedication">For <bdi></bdi></div>
 <aside><b></b>times “I love you”<br><span></span></aside>
 <footer>Drag to rotate and tilt<br>Pinch to zoom · Two fingers to move<br>Double-tap to reset</footer>
@@ -64,6 +69,7 @@ function say(i){
  phrase.style.fontSize='60px';
  const width=measure.measureText(phrase.textContent).width;
  phrase.style.fontSize=Math.min(78,W*.14,H*.14,W*49/(width||1))+'px';
+ if(i===0)phrase.style.setProperty('--hint-gap',(parseFloat(phrase.style.fontSize)*.68+9)+'px');
  phrase.animate([{opacity:0,transform:'scale(.88)'},{opacity:1,transform:'scale(1)'}],{duration:180});
 }
 const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true});
@@ -260,6 +266,7 @@ function launch(now){
 }
 function tap(){
  if(stage!=='tap')return;
+ phrase.removeAttribute('data-hint');
  const now=performance.now();launch(now);say(++taps);
  if(taps===10){stage='auto';start=now;phrase.setAttribute('aria-live','off');main.style.cursor='default'}
  invalidate();
