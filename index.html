@@ -31,7 +31,7 @@ button{right:6vw;background:#210e1abf;border:1px solid #f8b2c640;border-radius:2
 <script>
 'use strict';
 // Change just the text between the quotes to personalize the dedication.
-const recipientName = "Your Name";
+const recipientName = "Muskan";
 const homeYaw = 6.25, homePitch = .56;
 
 // Each row contains ten languages. Edit the opening sequence here.
@@ -53,6 +53,10 @@ const N=22000, PI=Math.PI, tau=2*PI, {sin,cos,pow}=Math;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b)), mix=(a,b,t)=>a+(b-a)*t;
 function ease(t){t=clamp(t);return t*t*(3-2*t)}
 let W,H,dpr,unit,taps=0,start=0,stage='tap',yaw=0,pitch=0,zoom=1,dx=0,dy=0;
+// Idle rotation in radians per second. One full turn takes 90 seconds.
+const idleSpeed=tau/90;
+let lastTurn=0,resumeAt=0;
+function pauseTurn(){resumeAt=performance.now()+1800;invalidate()}
 let frame=0,flights=[],points=[],lastWord=-1;
 function say(i){
  if(i===lastWord)return;
@@ -176,11 +180,16 @@ function render(now){
   }else if(lastWord>=0){launch(now);say(-1)}
   yaw=homeYaw*Math.min(1,t/12.5);pitch=mix(.08,homePitch,ease((t-8)/4));
   if(t>=12.5){
-   stage='free';main.style.cursor='grab';main.setAttribute('aria-label','Interactive flower');
+   stage='free';lastTurn=now;main.style.cursor='grab';main.setAttribute('aria-label','Interactive flower');
    $('footer').className='show';replay.hidden=false;replay.className='show';
   }
  }
  const free=stage==='free';
+ if(free&&!fingers.size){
+  const elapsed=clamp(now-lastTurn,0,100)/1000;
+  lastTurn=now;
+  yaw+=idleSpeed*elapsed*ease((now-resumeAt)/900);
+ }
  // Keep the original lighting phase and leaf transparency as the camera moves.
  const lightOffset=free?5-homeYaw:.4*t-yaw;
  const lightPitch=free?pitch+1.07-homePitch:.08+.99*ease((t-8)/4);
@@ -240,7 +249,7 @@ function render(now){
   if(join===1||free)p.el.remove();
  }
  flights=flights.filter(p=>p.el.isConnected);
- if(stage==='auto'||flights.length)invalidate();
+ if(stage==='auto'||flights.length||(free&&!fingers.size))invalidate();
 }
 function invalidate(){if(!frame)frame=requestAnimationFrame(render)}
 function launch(now){
@@ -294,6 +303,7 @@ main.onpointerup=main.onpointercancel=e=>{
  if(!fingers.has(e.pointerId))return;
  main.onpointermove(e);fingers.delete(e.pointerId);
  if(fingers.size){begin();moved=true;return}
+ if(stage==='free')pauseTurn();
  if(moved||e.type==='pointercancel')return;
  if(stage==='tap')tap();
  else if(stage==='free'){
@@ -304,7 +314,7 @@ main.onpointerup=main.onpointercancel=e=>{
 };
 main.onwheel=e=>{
  if(stage!=='free')return;
- e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.002),.4,9);invalidate();
+ e.preventDefault();pauseTurn();zoom=clamp(zoom*Math.exp(-e.deltaY*.002),.4,9);invalidate();
 };
 window.onkeydown=e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' '))tap()};
 replay.onclick=()=>location.reload();
