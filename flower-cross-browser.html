@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09050a">
+<title>In every language</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#09050a;color:#fff2ef;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+main,canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+main{background:radial-gradient(ellipse at 50% 42%,#250e1d 0%,#100710 45%,#070509 84%);cursor:pointer}
+#phrase{position:absolute;inset:0;display:grid;place-items:center;white-space:nowrap;font:italic 56px Georgia,serif;text-shadow:0 0 30px #ff7aa470;pointer-events:none}
+aside,footer,button{position:fixed;opacity:0;transition:opacity .7s;pointer-events:none}
+aside{top:calc(18px + env(safe-area-inset-top));left:6vw;font:12px/1.45 system-ui;color:#ecbfca}
+b{display:block;color:#fff1ec;font:normal clamp(28px,5vw,42px) Georgia,serif;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+footer,button{bottom:calc(22px + env(safe-area-inset-bottom));font:12px/1.6 system-ui;color:#f5d7df}
+footer{left:6vw;text-shadow:0 1px 4px #000}
+button{right:6vw;background:#210e1abf;border:1px solid #f8b2c640;border-radius:22px;padding:10px 18px;cursor:pointer}
+.show{opacity:1}button.show{pointer-events:auto}
+#dedication{position:absolute;pointer-events:none;top:calc(9% + env(safe-area-inset-top));left:5%;width:90%;text-align:center;opacity:0;transform:translateY(10px);transition:opacity 1.2s,transform 1.2s;color:#ffc6d6;font:italic clamp(26px,min(9vw,5.5vh),54px) Georgia,serif;overflow-wrap:anywhere;text-shadow:0 0 20px #ff548555}
+#dedication.show{opacity:1;transform:none}
+@media(max-height:520px){#dedication{top:5%;left:3%;width:26%;font-size:5vh}footer,button{font-size:10px;bottom:10px}}
+</style>
+<main aria-label="Tap to change the language">
+<canvas></canvas><div id="phrase" dir="auto" aria-live="polite"></div>
+<div id="dedication">For <bdi></bdi></div>
+<aside><b></b>times “I love you”<br><span></span></aside>
+<footer>Drag to rotate and tilt<br>Pinch to zoom · Two fingers to move<br>Double-tap to reset</footer>
+</main>
+<button hidden>Replay</button>
+<script>
+'use strict';
+// Change just the text between the quotes to personalize the dedication.
+const recipientName = "Your Name";
+const homeYaw = 6.25, homePitch = .56;
+
+// Each row contains ten languages. Edit the opening sequence here.
+const words=`I love you|Je t’aime|Te amo|Ti amo|मुझे तुमसे प्यार है|Eu te amo|Ich liebe dich|愛してる|사랑해|أحبك
+আমি তোমাকে ভালোবাসি|我爱你|Я тебя люблю|Seni seviyorum|Σ’ αγαπώ|Ik hou van jou|Kocham cię|Te iubesc|Jag älskar dig|Mahal kita
+நான் உன்னை காதலிக்கிறேன்|ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു|నేను నిన్ను ప్రేమిస్తున్నాను|ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ|હું તને પ્રેમ કરું છું|माझं तुझ्यावर प्रेम आहे|ਮੈਨੂੰ ਤੇਰੇ ਨਾਲ ਪਿਆਰ ਹੈ|مجھے تم سے محبت ہے|म तिमीलाई माया गर्छु|মই তোমাক ভাল পাওঁ
+Aku cinta kamu|Anh yêu em|ฉันรักคุณ|Я тебе кохаю|Дӯстат медорам|دوستت دارم|אני אוהב אותך|Nakupenda|Ngiyakuthanda|Ek het jou lief
+Jeg elsker dig|Jeg elsker deg|Rakastan sinua|Ég elska þig|Tá grá agam duit|Rwy’n dy garu di|Tha gaol agam ort|Ma armastan sind|Es tevi mīlu|Aš tave myliu
+Miluji tě|Ľúbim ťa|Szeretlek|Ljubim te|Volim te|Те сакам|Обичам те|Të dua|Inħobbok|T’estimo
+Maite zaitut|Quérote|Ti tengu caru|Mi amas vin|Te diligo|Ես քեզ սիրում եմ|მიყვარხარ|Mən səni sevirəm|Мен сені сүйемін|Men seni sevaman
+Би чамд хайртай|Мен сени сүйөм|Я цябе кахаю|Сине яратам|زه له تا سره مینه لرم|මම ඔයාට ආදරෙයි|ខ្ញុំស្រឡាញ់អ្នក|ຂ້ອຍຮັກເຈົ້າ|ချစ်တယ်|Aku sayang kamu
+Aloha au iā ʻoe|Kei te aroha au ki a koe|Ou te alofa ia te oe|Au domoni iko|ʻOku ou ʻofa atu|Aroha au ia oe|Mi laikim yu|Mi lavem yu|Palangga ta ka|Gihigugma tika
+Mo nífẹ̀ẹ́ rẹ|A hụrụ m gị n’anya|Ina son ka|Ndinokuda|Ndiyakuthanda|Kea u rata|Ndagukunda|Ngiyakutsandza|Nkwagala|Waan ku jeclahay
+እወድሃለሁ|Tiako ianao|Nalingi yo|Dama la bëgg|Me dɔ wo|Ndimakukonda|Mi ta stima bo|Mwen renmen ou|Rohayhu|Kuyayki
+Ech hunn dech gär|Ik hâld fan dy|Mi prami do|Me az kar|T’aimi|Ti vogghiu beni|Ez ji te hez dikim|مان توسان پيار ڪريان ٿو|ମୁଁ ତୁମକୁ ଭଲ ପାଏ|त्वयि स्निह्यामि`.split(/[|\n]/);
+const $=s=>document.querySelector(s), main=$('main'), canvas=$('canvas'), phrase=$('#phrase'), replay=$('button');
+$('bdi').textContent=recipientName;
+const N=22000, PI=Math.PI, tau=2*PI, {sin,cos,pow}=Math;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b)), mix=(a,b,t)=>a+(b-a)*t;
+function ease(t){t=clamp(t);return t*t*(3-2*t)}
+let W,H,dpr,unit,taps=0,start=0,stage='tap',yaw=0,pitch=0,zoom=1,dx=0,dy=0;
+let frame=0,flights=[],points=[],lastWord=-1;
+function say(i){
+ if(i===lastWord)return;
+ lastWord=i;phrase.textContent=words[i]||'';
+ phrase.style.fontSize='60px';
+ const width=measure.measureText(phrase.textContent).width;
+ phrase.style.fontSize=Math.min(78,W*.14,H*.14,W*49/(width||1))+'px';
+ phrase.animate([{opacity:0,transform:'scale(.88)'},{opacity:1,transform:'scale(1)'}],{duration:180});
+}
+const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true});
+const atlas=document.createElement('canvas'),measure=atlas.getContext('2d');
+atlas.width=2048;atlas.height=gl?256:2048;
+measure.textAlign='center';measure.textBaseline='middle';
+const palette=['#59132f','#91264d','#cb4069','#f26791','#ff99b0','#ffd2d6','#103d34','#227159','#55a784','#9fe0ae'];
+// WebGL reads only the glyph opacity. Canvas 2D draws directly in the same sRGB palette.
+const rgb=new Float32Array(palette.flatMap(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)));
+for(let k=0;k<(gl?1:palette.length);k++)words.forEach((w,i)=>{
+ const j=k*120+i;
+ measure.fillStyle=gl?"#ffffff":palette[k];measure.font='bold 14px Georgia,serif';
+ measure.fillText(w,j%16*128+64,Math.floor(j/16)*26+13,123);
+});
+measure.font='italic 60px Georgia,serif';
+// A single GPU batch for all the text. Canvas 2D also works without WebGL.
+let screenLocation;
+
+const ctx=gl?null:canvas.getContext('2d');
+const data=new Float32Array(N*6);
+if(gl){
+ const program=gl.createProgram();
+ function shader(type,src){
+  const s=gl.createShader(type);gl.shaderSource(s,'#version 300 es\n'+src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+  gl.attachShader(program,s);
+ }
+ shader(gl.VERTEX_SHADER,`layout(location=0) in vec4 pos;
+ layout(location=1) in vec2 info;
+ layout(location=2) in vec2 corner;
+ uniform vec3 shades[10];out vec3 tint;uniform vec2 screen;out vec2 uv;out float opacity;
+ void main(){
+
+ vec2 p=corner-.5;
+ vec2 xy=pos.xy+mat2(pos.z,pos.w,-pos.w,pos.z)*vec2(p.x,p.y*.203125);
+ gl_Position=vec4(xy/screen*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
+ int tile=int(info.x);
+ int glyph=tile%120;
+ tint=shades[tile/120];
+ uv=(vec2(glyph%16,glyph/16)+corner)*vec2(128.,26.)/vec2(2048.,256.);
+ opacity=info.y;}`);
+ shader(gl.FRAGMENT_SHADER,`precision highp float;
+ in vec3 tint;in vec2 uv;in float opacity;uniform sampler2D sheet;out vec4 color;
+ void main(){float a=texture(sheet,uv).a*opacity;color=vec4(tint*a,a);}`);
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);screenLocation=gl.getUniformLocation(program,'screen');
+ gl.uniform3fv(gl.getUniformLocation(program,'shades[0]'),rgb);
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+ gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
+ for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i?2:4,gl.FLOAT,false,24,i*16);gl.vertexAttribDivisor(i,1)}
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+}
+function draw(count){
+ if(gl){
+  gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform2f(screenLocation,W,H);
+  gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,count*6);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count);
+ }else{
+  ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(let i=0;i<count*6;i+=6){
+   const a=data[i+2]*dpr,b=data[i+3]*dpr,j=data[i+4];
+   ctx.setTransform(a,b,-b,a,data[i]*dpr,data[i+1]*dpr);ctx.globalAlpha=data[i+5];
+   ctx.drawImage(atlas,j%16*128,Math.floor(j/16)*26,128,26,-.5,-.102,1,.204);
+  }
+ }
+}
+// Cylindrical surface coordinates for a closed bud and an unfurled rose.
+let seed=43;
+function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+const layers=[7,6,5,4,3,3],limits=[6000,10600,14200,16800,18400,19500];
+for(let i=0;i<N;i++){
+ const u=rand()*2-1,v=Math.sqrt(rand()),l=limits.findIndex(n=>i<n);
+ let a,r,h,R,Y,shade;
+ if(l>=0){
+  const m=layers[l],k=l/5,edge=u*u;
+  a=tau*(i%m)/m+l*2.4+u*3.54/m+.42*v;
+  r=(.52-.23*k)*pow(sin(v*2.24),.72)*(1-.13*edge);
+  h=v*(1.17-.13*edge-.07*k)+.035*sin(a*3)*v;
+  R=(.96-.82*k)*pow(v,1.12)*(1-.32*edge*edge)+.045*sin(v*PI);
+  Y=(.77+.18*k)*v-(.20-.16*k)*sin(PI*v)-.055*edge*v+.065*sin(5*a+2*l)*v*v-.055*pow(v,7)+.04*v*sin(3*a);
+  shade=1+v*2.7-edge*1.4+rand()*.8;
+ }else{
+  a=tau*rand();
+  if(i<20300){
+   h=-1.32*v*v;r=.036+.012*(1-v);shade=7+cos(a)+rand();
+  }else{
+   const side=i%2?1:-1;
+   h=-1.32+v*(side===1?1.12:.84);
+   r=.035+(.58-.17*sin(v*PI))*v;
+   a=side*1.47+u*1.55*(1-v)+.32*v;
+   shade=6.6+v+Math.abs(u)+rand()*.65;
+  }
+  R=r;Y=h;
+ }
+ points.push({a,r,h,R,Y,l,shade,u,v,id:i%120,delay:i<30?0:rand(),side:rand()>.5?1:-1,alt:rand()-.5});
+}
+// Depth buckets keep near lettering in front without a full sort on every drag.
+const bins=Array.from({length:160},()=>[]);
+function render(now){
+ frame=0;
+ const t=stage==='auto'?(now-start)/1000:0;
+ if(stage==='auto'){
+  if(t<5.8){
+   const idx=10+Math.floor(7*(t/5.8)+10*(t/5.8)**2);
+   if(idx!==lastWord)launch(now);
+   say(idx);
+  }else if(lastWord>=0){launch(now);say(-1)}
+  yaw=homeYaw*Math.min(1,t/12.5);pitch=mix(.08,homePitch,ease((t-8)/4));
+  if(t>=12.5){
+   stage='free';main.style.cursor='grab';main.setAttribute('aria-label','Interactive flower');
+   $('footer').className='show';replay.hidden=false;replay.className='show';
+  }
+ }
+ const free=stage==='free';
+ // Keep the original lighting phase and leaf transparency as the camera moves.
+ const lightOffset=free?5-homeYaw:.4*t-yaw;
+ const lightPitch=free?pitch+1.07-homePitch:.08+.99*ease((t-8)/4);
+ const leafOpacity=1-.87*(free?1:ease((t-8)/3.6))*Math.abs(sin(lightPitch));
+ const scale=unit*zoom*mix(1,.85,ease((Math.abs(pitch)-.06)/.44));
+ const cx=W/2+dx,cy=H*.51+dy;
+ const ca=cos(pitch),sa=sin(pitch);
+ const opening=free?1:(t-8)/3.6;
+ const bloom=layers.map((_,l)=>ease((opening-l*.077)*1.55));
+ let settled=0;
+ for(const bin of bins)bin.length=0;
+ if(stage!=='tap')for(const p of points){
+  const travel=free?1:clamp((t-.28-6.1*p.delay)/1.55);
+  if(!travel)continue;
+  const f=p.l<0?0:bloom[p.l],a=p.a+yaw;
+  const radius=mix(p.r,p.R,f),height=mix(p.h,p.Y,f);
+  const x=radius*sin(a)+Math.min(0,height)*.08*cos(yaw);
+  const z=radius*cos(a)+Math.min(0,height)*.08*sin(yaw);
+  const depth=z*ca+height*sa, perspective=4.6/(4.6-depth);
+  const y=z*sa-height*ca;
+  const flight=1-ease(travel);
+  const length=scale*perspective*(p.l<0?.114:.117+.038*f)*(1+flight*1.9);
+  let angle=p.l<0?1.52+.36*sin(a):1.57-.45*sin(a)-f*1.05*sin(a);
+  if(p.l>=0){
+   const tilt=clamp(f*.72+Math.abs(sa)*.65);
+   let turn=Math.atan2(-sin(a)*sa-.22*ca,cos(a)) ;
+   if(turn>PI/2)turn-=PI;
+   if(turn<-PI/2)turn+=PI;
+   angle=mix(angle,turn,tilt);
+  }
+  angle*=1-flight;
+  p.x=cx+scale*perspective*x+flight*p.side*(W*.56+unit);
+  p.y=cy+scale*perspective*y+flight*p.alt*H*.82+unit*.18*sin(tau*travel)*p.side;
+  p.bx=length*cos(angle);p.by=length*sin(angle);
+  const light=clamp(Math.floor(p.shade+f*(p.v>.93?.85:-.32)+.82*cos(a+lightOffset+.75)-f*.45),p.l<0?6:0,p.l<0?9:5);
+  p.tile=light*120+p.id;p.alpha=(travel<1?.72:.96)*(p.l<0?leafOpacity:1);
+  if(travel===1)settled++;
+  bins[clamp(Math.floor(80+depth*51),0,159)].push(p);
+ }
+ let n=0;
+ for(const bin of bins)for(const p of bin){
+  data[n++]=p.x;data[n++]=p.y;data[n++]=p.bx;data[n++]=p.by;data[n++]=p.tile;data[n++]=p.alpha;
+ }
+ draw(n/6);
+ $('b').textContent=settled.toLocaleString('en-US');
+ $('aside').className=settled&&!free?'show':'';
+ $('#dedication').className=free?'show':'';
+ // The tapped phrases wait in a loose orbit, then converge on their own petal.
+ for(const p of flights){
+  const age=(now-p.time)/1000,out=ease(age/.94),join=ease((t-1.6-p.id*.13)/1.8);
+  const a=p.id*2.4+age*.14;
+  const target=points[p.id];
+  const x=mix(W/2+unit*.77*cos(a)*out,target.x??cx,join);
+  const y=mix(H/2+unit*1.02*sin(a)*out-unit*.24*sin(PI*out),target.y??cy,join);
+  p.el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+(.32*sin(a)*out+join)+'rad) scale('+mix(mix(1,.32,out),.05,join)+')';
+  p.el.style.opacity=(1-.24*out)*(1-join);
+  if(join===1||free)p.el.remove();
+ }
+ flights=flights.filter(p=>p.el.isConnected);
+ if(stage==='auto'||flights.length)invalidate();
+}
+function invalidate(){if(!frame)frame=requestAnimationFrame(render)}
+function launch(now){
+ const el=document.createElement('div');
+ el.textContent=words[lastWord];el.dir='auto';
+ el.style.cssText='position:absolute;top:0;left:0;pointer-events:none;white-space:nowrap;color:#ff94b7;font:italic '+phrase.style.fontSize+' Georgia,serif';
+ main.insertBefore(el,phrase);flights.push({el,time:now,id:lastWord});
+}
+function tap(){
+ if(stage!=='tap')return;
+ const now=performance.now();launch(now);say(++taps);
+ if(taps===10){stage='auto';start=now;phrase.setAttribute('aria-live','off');main.style.cursor='default'}
+ invalidate();
+}
+function resize(){
+ W=innerWidth;H=innerHeight;unit=Math.min(W*.445,H*.285);dpr=Math.min(3,devicePixelRatio||1);
+ canvas.width=W*dpr;canvas.height=H*dpr;
+ const i=lastWord;lastWord=-2;say(i);invalidate();
+}
+const fingers=new Map();
+let initial,moved=false,lastTap=null;
+function midpoint(){
+ const [a,b=a]=[...fingers.values()];
+ return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+}
+function begin(){initial={...midpoint(),yaw,pitch,dx,dy,zoom}}
+main.onpointerdown=e=>{
+ if(e.button!==0||stage==='auto')return;
+ main.setPointerCapture(e.pointerId);
+ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ moved=fingers.size>1;begin();
+};
+main.onpointermove=e=>{
+ if(!fingers.has(e.pointerId))return;
+ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ const p=midpoint(),x=p.x-initial.x,y=p.y-initial.y;
+ if(Math.hypot(x,y)>6)moved=true;
+ if(stage!=='free'||!moved)return;
+ if(fingers.size===1){
+  yaw=initial.yaw+x*PI/(unit*1.6);
+  pitch=clamp(initial.pitch+y*PI/(unit*1.6),-1.43,1.48);
+ }else{
+  zoom=clamp(initial.zoom*p.d/initial.d,.4,9);
+  const k=zoom/initial.zoom;
+  dx=p.x-W/2+(initial.dx+W/2-initial.x)*k;
+  dy=p.y-H*.51+(initial.dy+H*.51-initial.y)*k;
+ }
+ invalidate();
+};
+main.onpointerup=main.onpointercancel=e=>{
+ if(!fingers.has(e.pointerId))return;
+ main.onpointermove(e);fingers.delete(e.pointerId);
+ if(fingers.size){begin();moved=true;return}
+ if(moved||e.type==='pointercancel')return;
+ if(stage==='tap')tap();
+ else if(stage==='free'){
+  if(lastTap&&e.timeStamp-lastTap.timeStamp<330&&Math.hypot(e.clientX-lastTap.clientX,e.clientY-lastTap.clientY)<36){
+   yaw=homeYaw;pitch=homePitch;zoom=1;dx=dy=0;invalidate();lastTap=null;
+  }else lastTap=e;
+ }
+};
+main.onwheel=e=>{
+ if(stage!=='free')return;
+ e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.002),.4,9);invalidate();
+};
+window.onkeydown=e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' '))tap()};
+replay.onclick=()=>location.reload();
+$('span').textContent=words.length+' languages';
+window.onresize=resize;lastWord=0;resize();
+</script>
+</html>
